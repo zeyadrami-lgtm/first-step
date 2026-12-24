@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>First Step: careers for students</title>
+<meta name="claude:search" content="A careers hub for university students. Search internships on job sites, track applications from saved to offer, and write stronger CV bullet points. Also a job application tracker and resume helper.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef3f2;--card:#fff;--ink:#132b33;--mute:#506770;--line:#c5d5d5;--brand:#0b6e75;--on:#fff;--mark:#ffd45c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1d22;--card:#172a31;--ink:#e7f1f0;--mute:#9db5ba;--line:#2e474f;--brand:#5cc8c4;--on:#08252a;--mark:#7a5c00}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1d22;--card:#172a31;--ink:#e7f1f0;--mute:#9db5ba;--line:#2e474f;--brand:#5cc8c4;--on:#08252a;--mark:#7a5c00}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Source Sans 3",system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:32px 18px}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.15;margin:0 0 10px}
+h1{font-size:clamp(2.2rem,7vw,3.8rem);font-weight:800}h2{margin-top:44px}h3{font-size:1.05rem}
+p{color:var(--mute);margin:0 0 14px;max-width:65ch}
+input,select,button,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+button{cursor:pointer;font-weight:600}.go{background:var(--brand);color:var(--on);border-color:var(--brand)}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row input{flex:1 1 190px;min-width:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:16px}
+.col{border-top:4px solid var(--brand);padding-top:8px}
+.job{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px;margin-top:8px;overflow-wrap:anywhere}
+.job select,.job button{font-size:.9rem;padding:4px 6px;margin:6px 4px 0 0}
+.out{background:var(--mark);border-radius:6px;padding:14px;margin-top:12px;color:var(--ink);min-height:54px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Land your first internship.</h1>
+<p>Find openings, keep track of where you applied, and make your CV say what you actually did.</p>
+<form id="search" class="row">
+<input id="role" required placeholder="Role, e.g. marketing intern" aria-label="Role">
+<input id="city" placeholder="City (optional)" aria-label="City">
+<select id="site" aria-label="Job site"><option>LinkedIn</option><option>Wuzzuf</option><option>Indeed</option></select>
+<button class="go">Search openings</button>
+</form>
+
+<h2>Your applications</h2>
+<form id="add" class="row">
+<input id="co" required placeholder="Company" aria-label="Company">
+<input id="pos" required placeholder="Position" aria-label="Position">
+<button class="go">Save application</button>
+</form>
+<p id="note" style="margin-top:8px">Saved in this browser only.</p>
+<div class="cols" id="board"></div>
+
+<h2>CV bullet builder</h2>
+<p>A strong bullet says what you did, how, and what changed. Use real numbers only.</p>
+<div class="row">
+<input id="did" placeholder="Organised a charity event" aria-label="What you did">
+<input id="how" placeholder="leading 5 volunteers" aria-label="How you did it">
+<input id="res" placeholder="raising money for 40 families" aria-label="Result">
+</div>
+<div class="out" id="bullet" aria-live="polite"></div>
+<button id="copy" style="margin-top:8px">Copy bullet</button>
+
+<h2>Before you hit apply</h2>
+<p><label><input type="checkbox"> My CV fits on one page and matches this role</label></p>
+<p><label><input type="checkbox"> Someone else has proofread it</label></p>
+<p><label><input type="checkbox"> The file is a PDF with my name in the filename</label></p>
+<p><label><input type="checkbox"> I can explain every line in an interview</label></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const stages=["Saved","Applied","Interview","Offer","Closed"];
+let jobs=[];
+try{jobs=JSON.parse(localStorage.getItem("jobs"))||[]}catch(e){}
+function save(){try{localStorage.setItem("jobs",JSON.stringify(jobs))}catch(e){$("note").textContent="This browser can’t save, so your list will be lost when you close the page."}}
+function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+function draw(){
+ $("board").replaceChildren(...stages.map(s=>{
+  const col=el("div","","col"),list=jobs.filter(j=>j.s===s);
+  col.append(el("h3",s+" ("+list.length+")"));
+  list.forEach(j=>{
+   const card=el("div","","job"),sel=el("select"),del=el("button","Remove");
+   stages.forEach(x=>sel.add(new Option(x,x,false,x===j.s)));
+   sel.setAttribute("aria-label","Stage");
+   sel.onchange=()=>{j.s=sel.value;save();draw()};
+   del.onclick=()=>{jobs=jobs.filter(x=>x!==j);save();draw()};
+   card.append(el("strong",j.c),el("div",j.p),sel,del);col.append(card);
+  });
+  return col;
+ }));
+}
+$("add").onsubmit=e=>{e.preventDefault();jobs.push({c:$("co").value,p:$("pos").value,s:"Saved"});save();draw();e.target.reset()};
+$("search").onsubmit=e=>{e.preventDefault();
+ const q=encodeURIComponent($("role").value),c=encodeURIComponent($("city").value),s=$("site").value;
+ const url=s==="LinkedIn"?`https://www.linkedin.com/jobs/search/?keywords=${q}&location=${c}`:s==="Indeed"?`https://www.indeed.com/jobs?q=${q}&l=${c}`:`https://wuzzuf.net/search/jobs/?q=${q}${c?"%20"+c:""}`;
+ window.open(url,"_blank","noopener");
+};
+function bullet(){const parts=["did","how","res"].map(i=>$(i).value.trim()).filter(Boolean);$("bullet").textContent=parts.length?parts.join(", ")+".":"Your bullet appears here."}
+["did","how","res"].forEach(i=>$(i).oninput=bullet);
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("bullet").textContent);$("copy").textContent="Copied"}catch(e){$("copy").textContent="Select the text to copy it"}setTimeout(()=>$("copy").textContent="Copy bullet",2000)};
+draw();bullet();
+</script>
+</body>
+</html>
